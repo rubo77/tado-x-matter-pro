@@ -12,6 +12,9 @@
   unpinned schedule raises no repair issue.
 - The room thermostat exposes the schedule it follows as the `schedule` attribute, and the
   room's title as the `room` attribute, so dashboards can title generated views after the room.
+- The frost temperature's lower limit in the house settings follows the devices:
+  the lowest minimum temperature a commissioned Matter thermostat reports decides,
+  so a firmware update lowering it widens the setting without a code change.
 - The room thermostat advertises the frost temperature as its minimum, not the
   hardware's 5 degrees: the engine raises every lower wish to the frost temperature,
   so a lower offer in the UI would have been silently corrected.

@@ -268,3 +268,29 @@ async def test_the_notify_list_leaves_out_send_message(hass: HomeAssistant) -> N
     reminder = result["data_schema"].schema["window_reminder"].schema.schema
     notify = next(v for k, v in reminder.items() if k == "notify")
     assert notify.config["options"] == ["notify.mobile_app_phone"]
+
+
+async def test_the_frost_floor_follows_the_thermostats_reported_minimum(
+    hass: HomeAssistant,
+) -> None:
+    """The devices tell their own limit; a lower one widens the frost floor by itself."""
+    entry = MockConfigEntry(domain=DOMAIN, title=TITLE, options=HOUSE_OPTIONS)
+    entry.add_to_hass(hass)
+
+    # nothing commissioned: the hardware floor of the tado X applies, 1 degree is refused
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {"frost_temperature": 1.0, **SECTIONS}
+        )
+
+    # a thermostat reporting a lower minimum allows the lower frost temperature
+    registry = er.async_get(hass)
+    registry.async_get_or_create("climate", "matter", "uid-trv", suggested_object_id="trv")
+    hass.states.async_set("climate.trv", "heat", {"min_temp": 1.0, "max_temp": 30.0})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"frost_temperature": 1.0, **SECTIONS}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["frost_temperature"] == 1.0

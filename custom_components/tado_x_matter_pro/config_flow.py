@@ -87,6 +87,25 @@ def _temperature(minimum: float = MIN_TEMPERATURE, maximum: float = MAX_TEMPERAT
     )
 
 
+def _device_min_temperature(hass: HomeAssistant) -> float:
+    """Return the lowest minimum temperature a Matter thermostat reports, 5 degrees at most.
+
+    The devices tell their own limit, so a firmware update that lowers it widens
+    what the frost temperature may be without a code change. No thermostat yet:
+    the hardware floor of the tado X.
+    """
+    registry = er.async_get(hass)
+    minimums = [MIN_TEMPERATURE]
+    for entity in registry.entities.values():
+        if entity.domain != "climate" or entity.platform != "matter":
+            continue
+        state = hass.states.get(entity.entity_id)
+        low = state.attributes.get("min_temp") if state else None
+        if low is not None:
+            minimums.append(float(low))
+    return min(minimums)
+
+
 def _house_schema(hass: HomeAssistant, options: Mapping[str, Any]) -> vol.Schema:
     boost = options.get(SECTION_BOOST, {})
     reminder = options.get(SECTION_REMINDER, {})
@@ -120,7 +139,7 @@ def _house_schema(hass: HomeAssistant, options: Mapping[str, Any]) -> vol.Schema
             vol.Optional(
                 CONF_FROST_TEMPERATURE,
                 default=options.get(CONF_FROST_TEMPERATURE, DEFAULT_FROST_TEMPERATURE),
-            ): _temperature(MIN_TEMPERATURE, 12),
+            ): _temperature(_device_min_temperature(hass), 12),
             vol.Optional(
                 CONF_DEMAND_THRESHOLD,
                 default=options.get(CONF_DEMAND_THRESHOLD, DEFAULT_DEMAND_THRESHOLD),
