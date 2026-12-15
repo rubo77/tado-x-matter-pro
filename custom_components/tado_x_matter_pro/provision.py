@@ -72,6 +72,9 @@ class Provisioner:
         self.hass = hass
         self.entry = entry
         self.store = store
+        # Assigned thermostats count as seen from the first moment, not from the first scan:
+        # a room deleted before that scan would otherwise be recreated.
+        self._record_assigned()
         entry.async_on_unload(
             hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, self._on_registry_updated)
         )
@@ -88,7 +91,12 @@ class Provisioner:
     @callback
     def _on_registry_updated(self, event: Event[er.EventEntityRegistryUpdatedData]) -> None:
         """Scan when an entity appears; a fresh commissioning registers several."""
-        if event.data.get("action") == "create":
+        action = event.data.get("action")
+        changes = event.data.get("changes")
+        if action == "create" or (
+            # Enabling a disabled thermostat is an update, not a create.
+            action == "update" and isinstance(changes, dict) and "disabled_by" in changes
+        ):
             self._scan()
 
     def _matter_climates(self) -> list[er.RegistryEntry]:
@@ -131,20 +139,29 @@ class Provisioner:
         )
         self.store.note_provisioned([entity.unique_id])
 
-    @callback
-    def _scan(self, _now: datetime | None = None) -> None:
-        """Create rooms for unassigned tado X thermostats not seen before."""
-        if not self._enabled():
-            return
-        candidates = self._matter_climates()
-        if not candidates:
-            # No thermostats connected over Matter at all: nothing to scan or remember.
-            return
-        assigned = _assigned_thermostats(self.entry)
+    def _record_assigned(self) -> None:
+        """Remember thermostats a room already uses, so deleting that room is final.
+
+        This is not gated on the provisioning being enabled: a room deleted while automatic
+        creation was off must not return when it is switched on.
+        """
         provisioned = self.store.provisioned()
         seen = self._unseen_assigned(provisioned)
         if seen:
             self.store.note_provisioned(seen)
+
+    @callback
+    def _scan(self, _now: datetime | None = None) -> None:
+        """Create rooms for unassigned tado X thermostats not seen before."""
+        self._record_assigned()
+        if not self._enabled():
+            return
+        candidates = self._matter_climates()
+        if not candidates:
+            # No thermostats connected over Matter at all: nothing to scan.
+            return
+        assigned = _assigned_thermostats(self.entry)
+        provisioned = self.store.provisioned()
         for entity in candidates:
             if not _is_tado_thermostat(self.hass, entity):
                 continue

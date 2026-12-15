@@ -12,6 +12,10 @@
   unpinned schedule raises no repair issue.
 - The room thermostat exposes the schedule it follows as the `schedule` attribute, and the
   room's title as the `room` attribute, so dashboards can title generated views after the room.
+- Provisioning edge cases closed: thermostats already assigned to a room are remembered as seen
+  from setup on (not from the first scan), also while automatic creation is switched off, so a
+  deleted room can never return; and a thermostat that is enabled after being disabled gets its
+  room without waiting for a reload.
 
 ## 0.1.0-beta.2 – 2026-11-27
 

@@ -192,3 +192,76 @@ async def test_the_provisioned_list_survives_a_reload(
     again = HeatingStore(hass)
     await again.async_load(set())
     assert again.provisioned() == {"uid-a", "uid-b"}
+
+
+async def test_a_room_deleted_before_the_first_scan_is_not_resurrected(
+    hass: HomeAssistant,
+    setup_house: Setup,
+    matter_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Assignments are recorded at setup, so a deletion before the first scan is final."""
+    entity_id = add_matter_trv(hass, matter_entry, "uid-den", "den_trv", area="Den")
+    entry = await setup_house(
+        house_entry(rooms={"Den": {"thermostats": [entity_id], "windows": []}})
+    )
+    subentry_id = next(s.subentry_id for s in entry.subentries.values() if s.title == "Den")
+    assert hass.config_entries.async_remove_subentry(entry, subentry_id)
+    await hass.async_block_till_done()
+    await advance(hass, freezer, 40)
+    assert "Den" not in rooms(entry)
+
+
+async def test_a_disabled_thermostat_gets_a_room_once_enabled(
+    hass: HomeAssistant,
+    setup_house: Setup,
+    matter_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Enabling a thermostat is a registry update, not a create; the scan must still run."""
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=matter_entry.entry_id,
+        identifiers={("matter", "uid-attic")},
+        manufacturer="tado°",
+        name="attic_trv",
+    )
+    area_id = ar.async_get(hass).async_get_or_create("Attic").id
+    dr.async_get(hass).async_update_device(device.id, area_id=area_id)
+    entity = er.async_get(hass).async_get_or_create(
+        "climate",
+        "matter",
+        "uid-attic",
+        device_id=device.id,
+        suggested_object_id="attic_trv",
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+    entry = await setup_house()
+    await advance(hass, freezer, 35)
+    assert "Attic" not in rooms(entry)
+    er.async_get(hass).async_update_entity(entity.entity_id, disabled_by=None)
+    await hass.async_block_till_done()
+    await advance(hass, freezer, 5)
+    assert rooms(entry)["Attic"][CONF_THERMOSTATS] == [entity.entity_id]
+
+
+async def test_assignments_are_remembered_while_provisioning_is_off(
+    hass: HomeAssistant,
+    setup_house: Setup,
+    matter_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Recording does not depend on auto_rooms, or a deleted room returns when it is enabled."""
+    entity_id = add_matter_trv(hass, matter_entry, "uid-den", "den_trv", area="Den")
+    options = {**HOUSE_OPTIONS, "auto_rooms": False}
+    entry = await setup_house(
+        house_entry(rooms={"Den": {"thermostats": [entity_id], "windows": []}}, options=options)
+    )
+    await advance(hass, freezer, 35)
+    assert len(rooms(entry)) == 1
+    subentry_id = next(s.subentry_id for s in entry.subentries.values() if s.title == "Den")
+    assert hass.config_entries.async_remove_subentry(entry, subentry_id)
+    await hass.async_block_till_done()
+    hass.config_entries.async_update_entry(entry, options=HOUSE_OPTIONS)
+    await hass.async_block_till_done()
+    await advance(hass, freezer, 40)
+    assert "Den" not in rooms(entry)
