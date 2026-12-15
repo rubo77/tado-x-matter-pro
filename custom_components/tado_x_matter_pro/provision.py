@@ -43,12 +43,14 @@ def _is_tado_thermostat(hass: HomeAssistant, entity: er.RegistryEntry) -> bool:
 
 def _room_name(hass: HomeAssistant, entity: er.RegistryEntry) -> str:
     """Name the room after the thermostat's area, else after the thermostat."""
-    area_id = entity.area_id
-    if area_id is None and entity.device_id:
-        device = dr.async_get(hass).async_get(entity.device_id)
-        area_id = device.area_id if device else None
+    device = dr.async_get(hass).async_get(entity.device_id) if entity.device_id else None
+    area_id = entity.area_id or (device.area_id if device else None)
     if area_id and (area := ar.async_get(hass).async_get_area(area_id)):
         return area.name
+    if device is not None and device.name_by_user:
+        return device.name_by_user
+    if device is not None and device.name:
+        return device.name
     return entity.name or entity.original_name or entity.entity_id
 
 

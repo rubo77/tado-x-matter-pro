@@ -90,6 +90,19 @@ async def test_a_thermostat_commissioned_later_gets_a_room(
     assert "schedule" not in found["Hallway"]
 
 
+async def test_a_thermostat_without_an_area_is_named_after_its_device(
+    hass: HomeAssistant,
+    setup_house: Setup,
+    matter_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """No area assigned: the device name is a better room title than the entity id."""
+    entry = await setup_house()
+    add_matter_trv(hass, matter_entry, "uid-garage", "garage_trv")
+    await advance(hass, freezer, 5)
+    assert "garage_trv" in rooms(entry)
+
+
 async def test_a_thermostat_present_at_startup_gets_a_room_in_the_first_scan(
     hass: HomeAssistant,
     setup_house: Setup,
