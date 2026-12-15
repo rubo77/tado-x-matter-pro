@@ -115,8 +115,8 @@ class RoomThermostat(RoomEntity, ClimateEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, str]:
-        """The schedule the room follows, whether that helper exists yet or not."""
-        return {"schedule": self.room.schedule}
+        """The room title, and the schedule the room follows whether it exists yet or not."""
+        return {"room": self.room.name, "schedule": self.room.schedule}
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Hold a temperature until the next plan change."""

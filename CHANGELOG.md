@@ -10,7 +10,8 @@
   `schedule.<room name>` whenever it exists – created from a dashboard or the helpers page when
   it is needed – and until then follows no plan, exactly like an empty schedule. A missing
   unpinned schedule raises no repair issue.
-- The room thermostat exposes the schedule it follows as the `schedule` attribute.
+- The room thermostat exposes the schedule it follows as the `schedule` attribute, and the
+  room's title as the `room` attribute, so dashboards can title generated views after the room.
 
 ## 0.1.0-beta.2 – 2026-11-27
 
