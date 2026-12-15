@@ -48,7 +48,6 @@ class RoomThermostat(RoomEntity, ClimateEntity):
     _attr_translation_key = "room"
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_target_temperature_step = TEMPERATURE_STEP
-    _attr_min_temp = MIN_TEMPERATURE
     _attr_max_temp = MAX_TEMPERATURE
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
@@ -93,6 +92,15 @@ class RoomThermostat(RoomEntity, ClimateEntity):
             Status.REACHED: HVACAction.IDLE,
             Status.OFF: HVACAction.OFF,
         }[action]
+
+    @property
+    def min_temp(self) -> float:
+        """The frost temperature, not the hardware's: nothing below it ever reaches a TRV.
+
+        The engine raises every lower wish to the frost temperature, so offering one
+        in the UI would promise a setting that is silently corrected.
+        """
+        return max(MIN_TEMPERATURE, self.room.config.frost_temperature)
 
     @property
     def target_temperature(self) -> float | None:

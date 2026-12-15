@@ -706,3 +706,13 @@ async def test_the_room_thermostat_exposes_the_thermostats_humidity(
     hass.states.async_set(humidity.entity_id, "unavailable")
     await hass.async_block_till_done()
     assert "current_humidity" not in room_attributes()
+
+
+async def test_the_room_thermostat_advertises_the_frost_temperature_as_minimum(
+    hass: HomeAssistant, setup_house: Setup
+) -> None:
+    """Nothing below the frost temperature ever reaches a TRV, so the UI must not offer it."""
+    await setup_house(house_entry(options={**HOUSE_OPTIONS, "frost_temperature": 6.5}))
+    state = hass.states.get("climate.kitchen_heating")
+    assert state is not None
+    assert state.attributes["min_temp"] == 6.5
