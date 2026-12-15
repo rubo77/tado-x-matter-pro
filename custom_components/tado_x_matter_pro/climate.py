@@ -114,6 +114,11 @@ class RoomThermostat(RoomEntity, ClimateEntity):
         return inputs.room_temperature if inputs else None
 
     @property
+    def current_humidity(self) -> float | None:
+        """The mean of the thermostats' humidity sensors, when they have one."""
+        return self.room.humidity
+
+    @property
     def extra_state_attributes(self) -> dict[str, str]:
         """The room title, and the schedule the room follows whether it exists yet or not."""
         return {"room": self.room.name, "schedule": self.room.schedule}

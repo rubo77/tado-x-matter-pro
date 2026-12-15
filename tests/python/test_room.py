@@ -7,6 +7,7 @@ from datetime import timedelta
 from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -665,3 +666,42 @@ async def test_two_rooms_on_one_schedule_follow_it_and_keep_their_own_holds(
     assert trv_state(hass, "climate.kitchen_trv") == ("heat", 18.0)
     assert trv_state(hass, "climate.bath_tub_trv") == ("heat", 18.0)
     assert mode(hass, "kitchen") == "eco"
+
+
+async def test_the_room_thermostat_exposes_the_thermostats_humidity(
+    hass: HomeAssistant, setup_house: Setup
+) -> None:
+    """Humidity is the mean of the humidity sensors on the thermostats' devices, live."""
+    entry = await setup_house()
+    registry = er.async_get(hass)
+    trv_entry = registry.async_get("climate.kitchen_trv")
+    assert trv_entry is not None
+    device_id = trv_entry.device_id
+    humidity = registry.async_get_or_create(
+        "sensor",
+        "matter",
+        "uid-kitchen-humidity",
+        device_id=device_id,
+        suggested_object_id="kitchen_humidity",
+        original_device_class=SensorDeviceClass.HUMIDITY,
+    )
+    hass.states.async_set(humidity.entity_id, "55.4")
+    # The sensors of a thermostat exist before the integration starts; the reload
+    # stands in for that: discovery and subscription happen at the start.
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    def room_attributes() -> dict[str, Any]:
+        state = hass.states.get("climate.kitchen_heating")
+        assert state is not None
+        return state.attributes
+
+    assert room_attributes()["current_humidity"] == 55.4
+
+    hass.states.async_set(humidity.entity_id, "61.2")
+    await hass.async_block_till_done()
+    assert room_attributes()["current_humidity"] == 61.2
+
+    hass.states.async_set(humidity.entity_id, "unavailable")
+    await hass.async_block_till_done()
+    assert "current_humidity" not in room_attributes()

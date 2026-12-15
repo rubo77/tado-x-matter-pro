@@ -12,6 +12,7 @@ import random
 from statistics import fmean
 from typing import Any
 
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import (
@@ -291,6 +292,35 @@ class RoomController:
         area = ar.async_get(self.hass).async_get_area(area_id) if area_id else None
         return area.name if area else None
 
+    def _humidity_sensors(self) -> list[str]:
+        """Return the humidity sensor entity ids on the thermostats' devices."""
+        registry = er.async_get(self.hass)
+        sensors: list[str] = []
+        for trv in self.thermostats:
+            entry = registry.async_get(trv)
+            if entry is None or entry.device_id is None:
+                continue
+            sensors.extend(
+                sibling.entity_id
+                for sibling in er.async_entries_for_device(registry, entry.device_id)
+                if sibling.original_device_class == SensorDeviceClass.HUMIDITY
+            )
+        return sensors
+
+    @property
+    def humidity(self) -> float | None:
+        """Mean of the thermostats' humidity sensors, when they have one."""
+        values: list[float] = []
+        for entity_id in self._humidity_sensors():
+            state = self.hass.states.get(entity_id)
+            if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                continue
+            try:
+                values.append(float(state.state))
+            except ValueError:
+                continue
+        return round(fmean(values), 1) if values else None
+
     def demand_value(self, thermostat: str) -> float | bool | None:
         """Return the thermostat's demand: a number, on/off, or None when unknown."""
         entity_id = self.demand.get(thermostat)
@@ -460,6 +490,11 @@ class RoomController:
                 async_track_state_change_event(
                     self.hass, list(self.demand.values()), self._on_demand
                 )
+            )
+        if humidity_sensors := self._humidity_sensors():
+            # Humidity shows on the room thermostat; like a demand it changes no decision.
+            self._unsubs.append(
+                async_track_state_change_event(self.hass, humidity_sensors, self._on_demand)
             )
         # Changes made while Home Assistant was down are no sign of the tado° app overwriting
         # setpoints now: they all show up in the same second. Not reported to the house.
