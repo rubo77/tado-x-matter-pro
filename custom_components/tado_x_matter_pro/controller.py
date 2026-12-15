@@ -300,11 +300,16 @@ class RoomController:
             entry = registry.async_get(trv)
             if entry is None or entry.device_id is None:
                 continue
-            sensors.extend(
-                sibling.entity_id
-                for sibling in er.async_entries_for_device(registry, entry.device_id)
-                if sibling.original_device_class == SensorDeviceClass.HUMIDITY
-            )
+            for sibling in er.async_entries_for_device(registry, entry.device_id):
+                if sibling.domain != "sensor":
+                    continue
+                if sibling.original_device_class == SensorDeviceClass.HUMIDITY:
+                    sensors.append(sibling.entity_id)
+                    continue
+                # Older registries miss original_device_class; the state carries it too.
+                state = self.hass.states.get(sibling.entity_id)
+                if state and state.attributes.get("device_class") == SensorDeviceClass.HUMIDITY:
+                    sensors.append(sibling.entity_id)
         return sensors
 
     @property

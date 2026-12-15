@@ -685,7 +685,8 @@ async def test_the_room_thermostat_exposes_the_thermostats_humidity(
         suggested_object_id="kitchen_humidity",
         original_device_class=SensorDeviceClass.HUMIDITY,
     )
-    hass.states.async_set(humidity.entity_id, "55.4")
+    attrs = {"device_class": "humidity"}
+    hass.states.async_set(humidity.entity_id, "55.4", attrs)
     # The sensors of a thermostat exist before the integration starts; the reload
     # stands in for that: discovery and subscription happen at the start.
     await hass.config_entries.async_reload(entry.entry_id)
@@ -698,7 +699,7 @@ async def test_the_room_thermostat_exposes_the_thermostats_humidity(
 
     assert room_attributes()["current_humidity"] == 55.4
 
-    hass.states.async_set(humidity.entity_id, "61.2")
+    hass.states.async_set(humidity.entity_id, "61.2", attrs)
     await hass.async_block_till_done()
     assert room_attributes()["current_humidity"] == 61.2
 
