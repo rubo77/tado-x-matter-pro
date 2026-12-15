@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
-from typing import Any
+from typing import Any, cast
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.sensor import SensorDeviceClass
@@ -716,3 +716,25 @@ async def test_the_room_thermostat_advertises_the_frost_temperature_as_minimum(
     state = hass.states.get("climate.kitchen_heating")
     assert state is not None
     assert state.attributes["min_temp"] == 6.5
+
+
+async def test_the_room_thermostat_reports_thermostats_that_lost_contact(
+    hass: HomeAssistant, setup_house: Setup
+) -> None:
+    """A thermostat that drops off the mesh is flagged, so the UI can show the loss."""
+    await setup_house()
+
+    def attribute() -> list[str]:
+        state = hass.states.get("climate.kitchen_heating")
+        assert state is not None
+        return cast("list[str]", state.attributes["unavailable_thermostats"])
+
+    assert attribute() == []
+
+    hass.states.async_set("climate.kitchen_trv", "unavailable")
+    await hass.async_block_till_done()
+    assert attribute() == ["climate.kitchen_trv"]
+
+    hass.states.async_set("climate.kitchen_trv", "heat", {"temperature": 20.0})
+    await hass.async_block_till_done()
+    assert attribute() == []

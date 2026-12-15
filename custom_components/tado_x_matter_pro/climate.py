@@ -127,9 +127,13 @@ class RoomThermostat(RoomEntity, ClimateEntity):
         return self.room.humidity
 
     @property
-    def extra_state_attributes(self) -> dict[str, str]:
-        """The room title, and the schedule the room follows whether it exists yet or not."""
-        return {"room": self.room.name, "schedule": self.room.schedule}
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The room title, the schedule it follows, and which thermostats have lost contact."""
+        return {
+            "room": self.room.name,
+            "schedule": self.room.schedule,
+            "unavailable_thermostats": self.room.unavailable_thermostats,
+        }
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Hold a temperature until the next plan change."""

@@ -12,6 +12,9 @@
   unpinned schedule raises no repair issue.
 - The room thermostat exposes the schedule it follows as the `schedule` attribute, and the
   room's title as the `room` attribute, so dashboards can title generated views after the room.
+- The room thermostat lists thermostats that lost contact in its
+  `unavailable_thermostats` attribute, so a dashboard can flag the room instead
+  of showing the last known temperature as if it were live.
 - The frost temperature's lower limit in the house settings follows the devices:
   the lowest minimum temperature a commissioned Matter thermostat reports decides,
   so a firmware update lowering it widens the setting without a code change.

@@ -345,6 +345,19 @@ class RoomController:
         )
 
     @property
+    def unavailable_thermostats(self) -> list[str]:
+        """Thermostats that have lost contact: explicitly unavailable right now.
+
+        Not-yet-loaded states do not count: while Home Assistant starts, Matter
+        entities can lag behind the room, and that is no lost contact.
+        """
+        return [
+            eid
+            for eid in self.thermostats
+            if (state := self.hass.states.get(eid)) is not None and state.state == STATE_UNAVAILABLE
+        ]
+
+    @property
     def off_schedule(self) -> bool:
         """Whether something other than the plan decides: what "resume" would end."""
         return self.state.override is not None or self.state.boost is not None
