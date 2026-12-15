@@ -22,6 +22,7 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     DurationSelector,
     DurationSelectorConfig,
     EntitySelector,
@@ -37,6 +38,7 @@ from homeassistant.helpers.selector import (
 import probatio as vol
 
 from .const import (
+    CONF_AUTO_ROOMS,
     CONF_BOOST_DURATION,
     CONF_BOOST_TEMPERATURE,
     CONF_CLOSE_DELAY,
@@ -127,6 +129,10 @@ def _house_schema(hass: HomeAssistant, options: Mapping[str, Any]) -> vol.Schema
                     min=1, max=100, step=1, unit_of_measurement="%", mode=NumberSelectorMode.BOX
                 )
             ),
+            vol.Optional(
+                CONF_AUTO_ROOMS,
+                default=options.get(CONF_AUTO_ROOMS, True),
+            ): BooleanSelector(),
             vol.Required(SECTION_BOOST): section(
                 vol.Schema(
                     {
@@ -233,6 +239,9 @@ class RoomSubentryFlow(ConfigSubentryFlow):
         if user_input is not None:
             errors = self._validate(user_input, step_id)
             if not errors:
+                if not user_input.get(CONF_SCHEDULE):
+                    # No schedule pinned: the room follows schedule.<room name> by convention.
+                    user_input.pop(CONF_SCHEDULE, None)
                 self._title = (user_input.pop(CONF_NAME, "") or "").strip() or self._default_name(
                     user_input[CONF_THERMOSTATS]
                 )
@@ -363,7 +372,7 @@ def _room_schema(current: Mapping[str, Any], exclude: list[str]) -> vol.Schema:
                     EntitySelectorConfig(domain="climate", multiple=True, exclude_entities=exclude)
                 )
             ),
-            vol.Required(CONF_SCHEDULE, description=suggested(CONF_SCHEDULE)): EntitySelector(
+            vol.Optional(CONF_SCHEDULE, description=suggested(CONF_SCHEDULE)): EntitySelector(
                 EntitySelectorConfig(domain="schedule")
             ),
             vol.Optional(CONF_WINDOWS, default=list(current.get(CONF_WINDOWS, []))): (

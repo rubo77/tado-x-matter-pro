@@ -52,6 +52,9 @@ async def test_removing_the_integration_removes_everything(
     assert entities
     assert devices
     assert issues
+    # Writes to disk are debounced by a real second, independent of fake time: flush instead
+    # of depending on when the last decision happened within the advance.
+    await entry.runtime_data.store.async_flush()
     assert DOMAIN in hass_storage
 
     assert await hass.config_entries.async_remove(entry.entry_id)

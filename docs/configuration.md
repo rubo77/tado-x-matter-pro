@@ -18,6 +18,7 @@ made with the room thermostat.
 | **Away sensors** | none | `input_boolean` or `binary_sensor` entities. While **any** of them is on, every room uses its eco temperature, whatever the schedule says. Typical: an away switch and a vacation switch. |
 | **Frost protection** | 7 °C | No room is heated to less than this, and a room that is switched off or has a window open is heated to this when its temperature drops below it. See [frost protection](how-it-works.md#frost-protection). |
 | **Heating demand threshold** | 3 % | From this demand on, a thermostat with a percentage [heating demand entity](heating-status.md) counts as heating. |
+| **Rooms by itself** | on | Create a room by itself for every tado X thermostat connected over Matter that no room uses yet, named after its area. A thermostat once seen is never provisioned again, so a room deleted by hand stays deleted. |
 
 Section **Boost** (collapsed)
 
@@ -48,7 +49,7 @@ Changing the house settings reloads the integration. Rooms keep their state.
 | --- | --- | --- | --- |
 | **Name** | no | area of the first thermostat, else its name | The room's title on the integration page. |
 | **Thermostats** | yes | – | All radiator thermostats of the room. A thermostat can belong to only one room. All thermostats of a room always get the same target. |
-| **Schedule** | yes | – | A schedule helper. During its blocks the room is heated to its comfort temperature, or to the block's own temperature. |
+| **Schedule** | no | none | A schedule helper. During its blocks the room is heated to its comfort temperature, or to the block's own temperature. Without one the room follows the helper `schedule.<room name>` whenever it exists, which is what rooms provisioned by the integration use. |
 | **Windows and doors** | no | none | Contacts (`binary_sensor`, on = open). While one is open long enough, the room's thermostats are switched off. |
 | **Room temperature** | no | none | A temperature sensor in the room, shown as the room's current temperature and used for frost protection. Without it, the mean of the thermostats' own readings is used. |
 

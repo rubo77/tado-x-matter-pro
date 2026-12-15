@@ -7,12 +7,14 @@
         "data": {
           "idle_sensors": "Abwesenheits-Sensoren",
           "frost_temperature": "Frostschutz",
-          "demand_threshold": "Heizbedarf-Schwelle"
+          "demand_threshold": "Heizbedarf-Schwelle",
+          "auto_rooms": "Raeume von allein"
         },
         "data_description": {
           "idle_sensors": "Solange einer davon an ist, nutzen alle Räume ihre Eco-Temperatur (z. B. Außer-Haus- oder Urlaubsmodus).",
           "frost_temperature": "Kein Raum wird kälter, auch wenn er ausgeschaltet oder ein Fenster offen ist.",
-          "demand_threshold": "Ab diesem Heizbedarf (%) gilt ein Thermostat als heizend. Nur für Thermostate mit Heizbedarf-Entität."
+          "demand_threshold": "Ab diesem Heizbedarf (%) gilt ein Thermostat als heizend. Nur für Thermostate mit Heizbedarf-Entität.",
+          "auto_rooms": "Fuer jedes ueber Matter angebundene tado-X-Thermostat, das noch kein Raum nutzt, von allein einen Raum anlegen. Ein von Hand geloeschter Raum entsteht nicht erneut."
         },
         "sections": {
           "boost": {
@@ -52,12 +54,14 @@
         "data": {
           "idle_sensors": "Abwesenheits-Sensoren",
           "frost_temperature": "Frostschutz",
-          "demand_threshold": "Heizbedarf-Schwelle"
+          "demand_threshold": "Heizbedarf-Schwelle",
+          "auto_rooms": "Raeume von allein"
         },
         "data_description": {
           "idle_sensors": "Solange einer davon an ist, nutzen alle Räume ihre Eco-Temperatur (z. B. Außer-Haus- oder Urlaubsmodus).",
           "frost_temperature": "Kein Raum wird kälter, auch wenn er ausgeschaltet oder ein Fenster offen ist.",
-          "demand_threshold": "Ab diesem Heizbedarf (%) gilt ein Thermostat als heizend. Nur für Thermostate mit Heizbedarf-Entität."
+          "demand_threshold": "Ab diesem Heizbedarf (%) gilt ein Thermostat als heizend. Nur für Thermostate mit Heizbedarf-Entität.",
+          "auto_rooms": "Fuer jedes ueber Matter angebundene tado-X-Thermostat, das noch kein Raum nutzt, von allein einen Raum anlegen. Ein von Hand geloeschter Raum entsteht nicht erneut."
         },
         "sections": {
           "boost": {
@@ -107,7 +111,7 @@
           "data_description": {
             "name": "Leer: der Bereich des ersten Thermostats.",
             "thermostats": "Alle Heizkörperthermostate des Raums. Ein Thermostat gehört zu genau einem Raum.",
-            "schedule": "Ein Zeitplan-Helfer: während seiner Blöcke gilt die Komforttemperatur oder die eigene „temperature“ des Blocks (zusätzliche Daten).",
+            "schedule": "Optional. Ein Zeitplan-Helfer: waehrend seiner Bloecke nutzt der Raum die Komforttemperatur oder die eigene \"temperature\" des Blocks (Zusatzdaten). Leer: der Raum folgt schedule.<Raumname>, sobald dieser Helfer existiert.",
             "windows": "Kontakte, die den Raum ausschalten, solange sie offen sind.",
             "room_sensor": "Optional. Wird als Raumtemperatur angezeigt; ohne ihn der Mittelwert der Thermostate."
           },
@@ -139,7 +143,7 @@
           "data_description": {
             "name": "Leer: der Bereich des ersten Thermostats.",
             "thermostats": "Alle Heizkörperthermostate des Raums. Ein Thermostat gehört zu genau einem Raum.",
-            "schedule": "Ein Zeitplan-Helfer: während seiner Blöcke gilt die Komforttemperatur oder die eigene „temperature“ des Blocks (zusätzliche Daten).",
+            "schedule": "Optional. Ein Zeitplan-Helfer: waehrend seiner Bloecke nutzt der Raum die Komforttemperatur oder die eigene \"temperature\" des Blocks (Zusatzdaten). Leer: der Raum folgt schedule.<Raumname>, sobald dieser Helfer existiert.",
             "windows": "Kontakte, die den Raum ausschalten, solange sie offen sind.",
             "room_sensor": "Optional. Wird als Raumtemperatur angezeigt; ohne ihn der Mittelwert der Thermostate."
           },

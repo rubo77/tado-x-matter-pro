@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Rooms are provisioned by the integration itself: a tado X thermostat commissioned into Home
+  Assistant over Matter gets its room automatically, named after its area. Thermostats once seen
+  are remembered, so deleting a room does not resurrect it; the house settings can switch the
+  provisioning off.
+- The room's schedule is optional now. A room without one follows the helper named
+  `schedule.<room name>` whenever it exists – created from a dashboard or the helpers page when
+  it is needed – and until then follows no plan, exactly like an empty schedule. A missing
+  unpinned schedule raises no repair issue.
+- The room thermostat exposes the schedule it follows as the `schedule` attribute.
+
 ## 0.1.0-beta.2 – 2026-11-27
 
 - A thermostat switched back on after a window no longer heats at its old setpoint: the setpoint

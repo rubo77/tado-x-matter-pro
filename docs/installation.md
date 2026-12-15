@@ -7,8 +7,10 @@
 - **Tado X thermostats added to Home Assistant over Matter** (Settings → Devices & services →
   Matter). Each thermostat then appears as a `climate` entity with the modes *off* and *heat*,
   plus a temperature sensor and a humidity sensor on the same device.
-- **A schedule helper per heating pattern** (Settings → Devices & services → Helpers → Create
-  helper → Schedule). Rooms can share a schedule; see [Configuration](configuration.md#schedules).
+- Optional: **a schedule helper per heating pattern** if you name it yourself, or none at all –
+  a room without a pinned schedule follows the helper `schedule.<room name>` whenever it exists,
+  so the schedule can be created when it is needed. Rooms can share a schedule; see
+  [Configuration](configuration.md#schedules).
 - Optional: window and door contacts (`binary_sensor`), a room temperature sensor per room, and
   switches or sensors that mean "nobody is home" (for example an `input_boolean` for away and one
   for vacation).
@@ -76,7 +78,11 @@ restart Home Assistant.
 ## Add the integration
 
 Settings → Devices & services → **Add integration** → *Tado X Matter Pro*. The first form holds the
-house settings; rooms are added afterwards. Continue with [Configuration](configuration.md).
+house settings. Afterwards the integration provisions rooms by itself: every tado X thermostat
+connected over Matter that no room uses yet becomes a room, named after its area – including
+thermostats commissioned later. Merge, split or adjust the rooms with **Add room** and the room's
+**Change room**; a room you delete is not created again. Continue with
+[Configuration](configuration.md).
 
 There is only one Tado X Matter Pro entry per Home Assistant; it holds all rooms.
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, NotRequired, TypedDict
@@ -67,6 +68,9 @@ class StoreData(TypedDict):
     """The whole store, rooms by subentry id."""
 
     rooms: dict[str, RoomDict]
+    # Thermostat unique ids the provisioning has seen (provisioned or assigned): never
+    # auto-provisioned again, so deleting a room does not resurrect it.
+    provisioned: NotRequired[list[str]]
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -170,7 +174,10 @@ class _Storage(Store[StoreData]):
         if old_major_version == 1:
             for room in rooms.values():
                 _migrate_room(room, old_minor_version)
-        return {"rooms": rooms}
+        data = StoreData(rooms=rooms)
+        if old_minor_version >= 7 or "provisioned" in old_data:
+            data["provisioned"] = list(old_data.get("provisioned", []))
+        return data
 
 
 @dataclass
@@ -178,7 +185,7 @@ class HeatingStore:
     """Loads and saves the rooms."""
 
     hass: HomeAssistant
-    data: StoreData = field(default_factory=lambda: StoreData(rooms={}))
+    data: StoreData = field(default_factory=lambda: StoreData(rooms={}, provisioned=[]))
     _store: Store[StoreData] = field(init=False)
 
     def __post_init__(self) -> None:
@@ -192,6 +199,7 @@ class HeatingStore:
         loaded = await self._store.async_load()
         if loaded is not None:
             self.data = loaded
+        self.data.setdefault("provisioned", [])
         rooms = self.data["rooms"]
         removed = set(rooms) - room_ids
         for room_id in removed:
@@ -209,6 +217,16 @@ class HeatingStore:
                 "last_known": {},
             },
         )
+
+    def provisioned(self) -> set[str]:
+        """Thermostat unique ids the provisioning has seen and must not provision again."""
+        return set(self.data.get("provisioned", []))
+
+    def note_provisioned(self, unique_ids: Iterable[str]) -> None:
+        """Remember thermostat unique ids as seen, so their rooms are never resurrected."""
+        known = self.data.setdefault("provisioned", [])
+        known.extend(uid for uid in unique_ids if uid not in known)
+        self.save()
 
     def save(self) -> None:
         """Schedule a write to disk."""

@@ -17,6 +17,7 @@ from .config_flow import TadoXMatterProConfigFlow
 from .const import DOMAIN, SUBENTRY_ROOM
 from .controller import RoomController
 from .house import House
+from .provision import Provisioner
 from .services import async_setup_services
 from .store import HeatingStore
 
@@ -72,12 +73,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: HeatingConfigEntry) -> b
     }
     entry.runtime_data = HeatingData(store, rooms, house)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    provisioner = Provisioner(hass, entry, store)
 
     async def _start(_hass: HomeAssistant) -> None:
         # Thermostats, schedules and sensors of other integrations exist once HA has started.
         for room in rooms.values():
             await room.async_start()
         house.async_start()
+        provisioner.async_start()
 
     entry.async_on_unload(async_at_started(hass, _start))
     entry.async_on_unload(house.async_stop)

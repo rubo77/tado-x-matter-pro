@@ -36,7 +36,7 @@ from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_state_report_event,
 )
-from homeassistant.util import dt as dt_util
+from homeassistant.util import dt as dt_util, slugify
 
 from .const import (
     CONF_BOOST_DURATION,
@@ -187,7 +187,11 @@ class RoomController:
         self.name = subentry.title
         data = subentry.data
         self.thermostats: list[str] = list(data[CONF_THERMOSTATS])
-        self.schedule: str = data[CONF_SCHEDULE]
+        # A schedule the room's settings name wins; without one the convention applies:
+        # the schedule helper named like the room, created from a dashboard when it is needed.
+        # An unpinned schedule is no misconfiguration, so a missing one raises no repair issue.
+        self.schedule_pinned = bool(data.get(CONF_SCHEDULE))
+        self.schedule: str = data.get(CONF_SCHEDULE) or f"schedule.{slugify(self.name)}"
         self.windows: list[str] = list(data.get(CONF_WINDOWS, []))
         self.room_sensor: str | None = data.get(CONF_ROOM_SENSOR)
         # Per thermostat an optional entity that says how much it heats (% or on/off).
@@ -783,7 +787,11 @@ class RoomController:
         missing = (
             []
             if self._starting
-            else [e for e in self._room_inputs() if entity_missing(self.hass, e)]
+            else [
+                e
+                for e in self._room_inputs()
+                if entity_missing(self.hass, e) and (e != self.schedule or self.schedule_pinned)
+            ]
         )
         self._set_issue(
             f"missing_{self.room_id}",

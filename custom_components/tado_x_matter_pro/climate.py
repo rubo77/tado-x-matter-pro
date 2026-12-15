@@ -113,6 +113,11 @@ class RoomThermostat(RoomEntity, ClimateEntity):
         inputs = self.room.inputs
         return inputs.room_temperature if inputs else None
 
+    @property
+    def extra_state_attributes(self) -> dict[str, str]:
+        """The schedule the room follows, whether that helper exists yet or not."""
+        return {"schedule": self.room.schedule}
+
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Hold a temperature until the next plan change."""
         if kwargs.get(ATTR_HVAC_MODE) == HVACMode.OFF:

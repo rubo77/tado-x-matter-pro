@@ -14,7 +14,7 @@ EVENT_ROOM: Final = f"{DOMAIN}_room"
 STORAGE_KEY: Final = DOMAIN
 # Major: breaking shape changes; minor: additive ones. Both migrate in store.py.
 STORAGE_VERSION: Final = 1
-STORAGE_MINOR_VERSION: Final = 6
+STORAGE_MINOR_VERSION: Final = 7
 
 # House options (config entry options)
 CONF_IDLE_SENSORS: Final = "idle_sensors"
@@ -27,6 +27,7 @@ SECTION_REMINDER: Final = "window_reminder"
 CONF_OUTDOOR_SENSOR: Final = "outdoor_sensor"
 CONF_ONLY_BELOW: Final = "only_below"
 CONF_NOTIFY: Final = "notify"
+CONF_AUTO_ROOMS: Final = "auto_rooms"
 
 # After a start, inputs that have not reported yet keep the last decision this long, and missing
 # entities are not reported before it is over (integrations may still be loading).
@@ -52,6 +53,7 @@ CONF_REMIND_AFTER: Final = "remind_after"
 DEFAULT_OPEN_DELAY_SECONDS: Final = 30
 DEFAULT_CLOSE_DELAY_MINUTES: Final = 5
 DEFAULT_REMIND_AFTER_MINUTES: Final = 30
+DEFAULT_AUTO_ROOMS: Final = True
 
 DEFAULT_HEATING_TEMPERATURE: Final = 21.0
 DEFAULT_IDLE_TEMPERATURE: Final = 18.0
