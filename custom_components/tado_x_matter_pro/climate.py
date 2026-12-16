@@ -26,7 +26,7 @@ from . import HeatingConfigEntry
 from .const import DOMAIN, MAX_TEMPERATURE, MIN_TEMPERATURE
 from .controller import RoomController
 from .engine.heating import Status
-from .engine.model import TEMPERATURE_STEP
+from .engine.model import TEMPERATURE_STEP, Mode
 from .entity import RoomEntity
 from .services import next_local
 
@@ -72,6 +72,10 @@ class RoomThermostat(RoomEntity, ClimateEntity):
         if self.room.desired is None:
             return None
         override = self.room.state.override
+        # The engine also switches off without an override: no override at all, but the
+        # plan has no target either (the schedule is off or empty). Mode.OFF covers both.
+        if self.room.desired.mode is Mode.OFF:
+            return HVACMode.OFF
         if override is not None and override.temperature is None:
             return HVACMode.OFF
         if override is not None or self.room.state.boost is not None:
@@ -129,11 +133,14 @@ class RoomThermostat(RoomEntity, ClimateEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """The room title, the schedule it follows, and which thermostats have lost contact."""
-        return {
+        attributes = {
             "room": self.room.name,
             "schedule": self.room.schedule,
             "unavailable_thermostats": self.room.unavailable_thermostats,
         }
+        if self.room.desired is not None:
+            attributes["mode"] = str(self.room.desired.mode)
+        return attributes
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Hold a temperature until the next plan change."""

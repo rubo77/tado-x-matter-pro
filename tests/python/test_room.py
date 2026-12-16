@@ -738,3 +738,27 @@ async def test_the_room_thermostat_reports_thermostats_that_lost_contact(
     hass.states.async_set("climate.kitchen_trv", "heat", {"temperature": 20.0})
     await hass.async_block_till_done()
     assert attribute() == []
+
+
+async def test_a_room_in_an_off_block_is_off_not_auto(
+    hass: HomeAssistant, setup_house: Setup
+) -> None:
+    """No override, but the plan itself says off: the climate must not claim auto."""
+    await setup_house()
+    room = hass.states.get("climate.bathroom")
+    assert room is not None
+    assert room.state == "auto"
+
+    hass.states.async_set("schedule.bathroom", "on", {"temperature": 0})
+    await hass.async_block_till_done()
+    room = hass.states.get("climate.bathroom")
+    assert room is not None
+    assert room.state == "off"
+    assert room.attributes["mode"] == "off"
+
+    hass.states.async_set("schedule.bathroom", "on", {"temperature": 19.0})
+    await hass.async_block_till_done()
+    room = hass.states.get("climate.bathroom")
+    assert room is not None
+    assert room.state == "auto"
+    assert room.attributes["mode"] == "schedule"

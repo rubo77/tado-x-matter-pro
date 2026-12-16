@@ -21,6 +21,11 @@
   unpinned schedule raises no repair issue.
 - The room thermostat exposes the schedule it follows as the `schedule` attribute, and the
   room's title as the `room` attribute, so dashboards can title generated views after the room.
+- The room thermostat reports the engine's mode (`schedule`, `eco`, `manual`,
+  `timed`, `boost`, `window`, `waiting`, `off`, `frost`) in its `mode`
+  attribute, so dashboards can say where the target comes from.
+- A room in an off block - a block with no temperature - was "auto" on the room
+  thermostat although the engine had switched it off. It now reports "off".
 - The room thermostat lists thermostats that lost contact in its
   `unavailable_thermostats` attribute, so a dashboard can flag the room instead
   of showing the last known temperature as if it were live.
