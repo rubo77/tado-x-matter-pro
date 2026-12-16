@@ -79,3 +79,14 @@ async def test_a_1_6_store_loads_and_gets_no_provisioned_list(
     room = store.room("room_a")
     assert room["last_commanded"] == {"climate.room_a_trv": [["heat", 21.5]]}
     assert store.provisioned() == set()
+
+
+async def test_a_1_7_store_pads_the_plan_key_with_the_missing_preset(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    hass_storage[DOMAIN] = json.loads((FIXTURES / "v1_7.json").read_text())
+    store = HeatingStore(hass)
+    await store.async_load({"room_a"})
+    state = store.room("room_a")["state"]
+    assert state["plan_key"] == [True, None, False, 21.5, None]
+    assert state_from_dict(state).plan_key == (True, None, False, 21.5, None)

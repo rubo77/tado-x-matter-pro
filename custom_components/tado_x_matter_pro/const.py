@@ -14,7 +14,7 @@ EVENT_ROOM: Final = f"{DOMAIN}_room"
 STORAGE_KEY: Final = DOMAIN
 # Major: breaking shape changes; minor: additive ones. Both migrate in store.py.
 STORAGE_VERSION: Final = 1
-STORAGE_MINOR_VERSION: Final = 7
+STORAGE_MINOR_VERSION: Final = 8
 
 # House options (config entry options)
 CONF_IDLE_SENSORS: Final = "idle_sensors"

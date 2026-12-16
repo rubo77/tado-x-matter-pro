@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Schedule blocks can carry a `preset` in their additional data instead of a temperature:
+  `eco`, `comfort` and `boost` follow the room's eco and comfort temperatures and the house
+  boost temperature like the plan does (a later change of those numbers moves the block with
+  them), and `off` - or a temperature of 0, which cannot be a setpoint anyway - turns the room
+  off for the block, with frost protection still on guard. A dial turned during an off block
+  heats until the next plan change, exactly like during any other block, and extending a block
+  or switching the room thermostat to heat while the plan is off does something sane instead
+  of falling over.
+
 - Rooms are provisioned by the integration itself: a tado X thermostat commissioned into Home
   Assistant over Matter gets its room automatically, named after its area. Thermostats once seen
   are remembered, so deleting a room does not resurrect it; the house settings can switch the

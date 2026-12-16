@@ -102,3 +102,28 @@ def test_after_a_window_the_wait_ends() -> None:
 def test_without_the_blocks_only_deadlines_are_known() -> None:
     assert next_change(blocks=[]) is None
     assert next_change(SetOverride(19.0, h(2)), blocks=[]) == Forecast(h(2), 21.0)
+
+
+def test_the_next_block_can_switch_the_room_off() -> None:
+    blocks = [*EVENING, Block(h(7), h(9), preset="off")]
+    assert next_change(blocks=blocks) == Forecast(h(7), None)
+
+
+def test_an_off_block_ends_into_the_next_one() -> None:
+    off = replace(BLOCK, block_preset="off")
+    blocks = [Block(h(-2), h(1), preset="off"), Block(h(1), h(3), 22.5)]
+    assert next_change(inputs=off, blocks=blocks) == Forecast(h(1), 22.5)
+
+
+def test_an_eco_block_edge_inside_a_heating_evening_is_a_change() -> None:
+    evening = Block(h(-2), h(7))
+    eco = Block(h(2), h(4), preset="eco")
+    blocks = [Block(h(-2), h(2)), eco, Block(h(4), h(7))]
+    assert next_change(blocks=blocks) == Forecast(h(2), 18.0)
+    assert evening.start == blocks[0].start  # same start, the split matters for the edge
+
+
+def test_a_boost_block_targets_the_boost_temperature() -> None:
+    blocks = [Block(h(-2), h(1), preset="boost"), Block(h(1), h(3))]
+    boost = replace(BLOCK, block_preset="boost")
+    assert next_change(inputs=boost, blocks=blocks) == Forecast(h(1), 21.0)

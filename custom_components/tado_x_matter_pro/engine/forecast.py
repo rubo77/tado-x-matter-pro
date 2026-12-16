@@ -20,11 +20,12 @@ HORIZON = timedelta(days=8)
 
 @dataclass(frozen=True, slots=True)
 class Block:
-    """One block of the schedule, in UTC; `temperature` from its additional data, if any."""
+    """One block of the schedule, in UTC; `temperature` and `preset` from its additional data."""
 
     start: datetime
     end: datetime
     temperature: float | None = None
+    preset: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +44,7 @@ def _at(inputs: Inputs, blocks: list[Block], when: datetime) -> Inputs:
         inputs,
         schedule_on=block is not None,
         block_temperature=block.temperature if block else None,
+        block_preset=block.preset if block else None,
     )
 
 

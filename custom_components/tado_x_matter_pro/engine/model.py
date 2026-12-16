@@ -64,6 +64,9 @@ class Inputs:
     window_open: bool
     room_temperature: float | None = None
     outdoor_temperature: float | None = None
+    # "off", "eco", "comfort" or "boost" from the block's data; wins over its temperature
+    block_preset: str | None = None
+    boost_temperature: float = 30.0  # the house boost setting, only for "boost" blocks
 
 
 @dataclass(slots=True)
@@ -94,7 +97,7 @@ class RoomState:
     window_deadline: datetime | None = None
     override: Override | None = None
     boost: Boost | None = None
-    plan_key: tuple[bool, float | None, bool, float] | None = None
+    plan_key: tuple[bool, float | None, bool, float | None, str | None] | None = None
     frost_active: bool = False
     bounces: list[datetime] = field(default_factory=list)
     window_open_since: datetime | None = None  # since when the room is off for an open window
@@ -108,7 +111,7 @@ class Desired:
     hvac_mode: str  # "heat" or "off"
     temperature: float | None  # the setpoint while heating
     mode: Mode
-    plan_target: float
+    plan_target: float | None  # what the plan wants; None: the plan turns the room off
     resume_at: datetime | None = None
     override_until: datetime | None = None
     boost_until: datetime | None = None

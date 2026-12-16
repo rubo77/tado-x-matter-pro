@@ -108,19 +108,42 @@ class Step:
     next_wakeup: datetime | None
 
 
-def plan_target(inputs: Inputs) -> float:
-    """Return the plan's temperature: idle, the block's own temperature, or the heating one."""
+def plan_target(inputs: Inputs) -> float | None:  # noqa: PLR0911 - one return per rule reads best here
+    """Return the plan's temperature: idle, the block's own, or the heating one; None when off.
+
+    A block's preset wins over its temperature: "eco" and "comfort" mean the room's eco and
+    heating temperatures whatever number entities say later, "boost" the house boost
+    temperature, "off" turns the room off for the block. A temperature of 0 reads as off
+    too: it cannot be a setpoint anyway.
+    """
     if inputs.idle or not inputs.schedule_on:
         return inputs.idle_temperature
+    if inputs.block_preset == "off" or inputs.block_temperature == 0:
+        return None
+    if inputs.block_preset == "eco":
+        return inputs.idle_temperature
+    if inputs.block_preset == "boost":
+        return inputs.boost_temperature
+    if inputs.block_preset == "comfort":
+        return inputs.heating_temperature
     if inputs.block_temperature is not None:
         # a typo in a block's additional data must not reach the thermostats
         return min(MAX_SETPOINT, max(MIN_SETPOINT, inputs.block_temperature))
     return inputs.heating_temperature
 
 
-def plan_key(inputs: Inputs) -> tuple[bool, float | None, bool, float]:
-    """Return what counts as a plan change: block on/off, its temperature, idle, the target."""
-    return (inputs.schedule_on, inputs.block_temperature, inputs.idle, plan_target(inputs))
+def plan_key(inputs: Inputs) -> tuple[bool, float | None, bool, float | None, str | None]:
+    """Return what counts as a plan change: block on/off, its data, idle, the target.
+
+    The preset rides at the end so keys stored before it existed stay a valid prefix.
+    """
+    return (
+        inputs.schedule_on,
+        inputs.block_temperature,
+        inputs.idle,
+        plan_target(inputs),
+        inputs.block_preset,
+    )
 
 
 def step(
@@ -231,7 +254,8 @@ def _apply_command(state: RoomState, command: Command, inputs: Inputs) -> None:
             _hold(state, temperature, until, preset)
         case ExtendBlock(until=until):
             state.boost = None
-            state.override = Override(round_to_step(plan_target(inputs)), until)
+            target = plan_target(inputs)
+            state.override = Override(round_to_step(target) if target is not None else None, until)
         case _:  # EndPreset: ends a boost, a preset's hold and a timed override
             state.boost = None
             override = state.override
@@ -254,8 +278,7 @@ def _apply_change(state: RoomState, event: Change, inputs: Inputs) -> None:
         case SetMode(mode="auto"):
             state.override = None
         case SetMode(mode="heat"):
-            current = state.override.temperature if state.override else None
-            _hold(state, current if current is not None else plan_target(inputs))
+            _hold(state, _heat_target(state, inputs))
         case SetMode(mode="off"):
             state.override = Override(None, Expiry.NEVER)
         case Resume():
@@ -264,6 +287,14 @@ def _apply_change(state: RoomState, event: Change, inputs: Inputs) -> None:
                 _set_window(state, WindowPhase.CLOSED, None)
         case _:
             pass
+
+
+def _heat_target(state: RoomState, inputs: Inputs) -> float:
+    """Return what a heat mode holds: the override's, the plan's or the heating temperature."""
+    if state.override is not None and state.override.temperature is not None:
+        return state.override.temperature
+    plan = plan_target(inputs)
+    return plan if plan is not None else inputs.heating_temperature
 
 
 def _hold(
@@ -288,7 +319,8 @@ def _hold(
 
 
 def _decide(state: RoomState, inputs: Inputs, config: RoomConfig) -> Desired:
-    target = round_to_step(plan_target(inputs))
+    plan = plan_target(inputs)
+    target = round_to_step(plan) if plan is not None else None
     override = state.override
     until = override.expires if override and isinstance(override.expires, datetime) else None
     boost_until = state.boost.until if state.boost else None
@@ -320,6 +352,8 @@ def _decide(state: RoomState, inputs: Inputs, config: RoomConfig) -> Desired:
     elif override is not None and override.temperature is not None:
         mode = Mode.TIMED if until is not None else Mode.MANUAL
         desired = Desired("heat", override.temperature, mode, target, override_until=until)
+    elif target is None:
+        desired = Desired("off", None, Mode.OFF, None)
     else:
         mode = Mode.ECO if inputs.idle or not inputs.schedule_on else Mode.SCHEDULE
         desired = Desired("heat", target, mode, target)

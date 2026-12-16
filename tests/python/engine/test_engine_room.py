@@ -82,6 +82,12 @@ class Room:
         (replace(BLOCK, idle=True, block_temperature=22.5), 18.0, Mode.ECO),
         (replace(BLOCK, heating_temperature=21.3), 21.5, Mode.SCHEDULE),
         (replace(BLOCK, block_temperature=35.0), 30.0, Mode.SCHEDULE),  # what thermostats take
+        (replace(BLOCK, block_preset="eco"), 18.0, Mode.SCHEDULE),  # eco inside a block
+        (replace(BLOCK, block_preset="comfort", block_temperature=25.0), 21.0, Mode.SCHEDULE),
+        (replace(BLOCK, block_preset="eco", block_temperature=25.0), 18.0, Mode.SCHEDULE),  # wins
+        (replace(BLOCK, block_preset="boost"), 30.0, Mode.SCHEDULE),  # the house boost default
+        (replace(BLOCK, block_preset="boost", boost_temperature=28.0), 28.0, Mode.SCHEDULE),
+        (replace(BLOCK, block_preset="boost", idle=True), 18.0, Mode.ECO),  # away wins
     ],
 )
 def test_plan_ladder(inputs: Inputs, expected: float, mode: Mode) -> None:
@@ -409,3 +415,71 @@ def test_preset_none_ends_a_timed_override() -> None:
     room.run(SetOverride(18.0, at(120)))
     room.run(EndPreset())
     assert room.desired.mode is Mode.SCHEDULE
+
+
+def test_an_off_preset_block_switches_the_room_off() -> None:
+    desired = Room(replace(BLOCK, block_preset="off")).desired
+    assert (desired.hvac_mode, desired.temperature, desired.mode) == ("off", None, Mode.OFF)
+    assert desired.plan_target is None
+
+
+def test_a_zero_temperature_block_reads_as_off() -> None:
+    room = Room(replace(BLOCK, block_temperature=0))
+    assert (room.desired.hvac_mode, room.desired.mode) == ("off", Mode.OFF)
+
+
+def test_frost_wins_over_an_off_block() -> None:
+    room = Room(replace(BLOCK, block_preset="off", room_temperature=6.0))
+    assert (room.desired.hvac_mode, room.desired.temperature, room.desired.mode) == (
+        "heat",
+        7.0,
+        Mode.FROST,
+    )
+
+
+def test_a_hold_during_an_off_block_heats_until_the_plan_changes() -> None:
+    room = Room(replace(BLOCK, block_preset="off"))
+    room.run(ExternalChange("heat", 23.0))
+    assert (room.desired.hvac_mode, room.desired.temperature) == ("heat", 23.0)
+    room.run()  # same plan: the hold stays
+    assert room.desired.mode is Mode.MANUAL
+    room.run(block_preset=None)  # the block turns comfort: a change, the hold ends
+    assert (room.desired.temperature, room.desired.mode) == (21.0, Mode.SCHEDULE)
+
+
+def test_a_block_edge_to_the_same_temperature_keeps_the_hold() -> None:
+    room = Room(replace(BLOCK, block_preset="eco"))
+    room.run(SetTemperature(23.0))
+    # eco resolved to 18 already; a numeric block of 18 is no change for the hold
+    room.run(block_preset=None, block_temperature=18.0)
+    assert room.desired.mode is Mode.MANUAL
+    room.run(block_temperature=19.0)  # a real change ends it
+    assert (room.desired.temperature, room.desired.mode) == (19.0, Mode.SCHEDULE)
+
+
+def test_extend_block_during_an_off_block_keeps_off_as_a_timed_override() -> None:
+    room = Room(replace(BLOCK, block_preset="off"))
+    room.run(ExtendBlock(at(120)))
+    assert (room.desired.hvac_mode, room.desired.mode) == ("off", Mode.OFF)
+    assert room.desired.override_until == at(120)
+    room.run(block_preset=None)  # the plan changes, the timed off survives like any timed one
+    assert room.desired.hvac_mode == "off"
+    room.at(120 * 60)
+    assert (room.desired.temperature, room.desired.mode) == (21.0, Mode.SCHEDULE)
+
+
+def test_mode_heat_during_an_off_block_holds_the_heating_temperature() -> None:
+    room = Room(replace(BLOCK, block_preset="off"))
+    room.run(SetMode("heat"))
+    assert (room.desired.hvac_mode, room.desired.temperature, room.desired.mode) == (
+        "heat",
+        21.0,
+        Mode.MANUAL,
+    )
+
+
+def test_mode_heat_holds_the_temperature_of_a_running_override() -> None:
+    room = Room()
+    room.run(SetOverride(23.0))
+    room.run(SetMode("heat"))
+    assert (room.desired.temperature, room.desired.mode) == (23.0, Mode.MANUAL)

@@ -132,7 +132,9 @@ def state_from_dict(data: StateDict | None) -> RoomState:
         window_deadline=_dt(data.get("window_deadline")),
         override=override,
         boost=boost,
-        plan_key=(key[0], key[1], key[2], key[3]) if key else None,
+        plan_key=(
+            (key[0], key[1], key[2], key[3], key[4] if len(key) > 4 else None) if key else None
+        ),
         frost_active=data.get("frost_active", False),
         bounces=[datetime.fromisoformat(t) for t in data.get("bounces", [])],
         window_open_since=_dt(data.get("window_open_since")),
@@ -154,6 +156,10 @@ def _migrate_room(room: dict[str, Any], minor: int) -> None:
         state.setdefault("reminded", False)
     if minor < 6:  # 1.6: what was sent last per thermostat
         room.setdefault("last_commanded", {})
+    if minor < 8 and state is not None:  # 1.8: the block preset joins the plan key
+        key = state.get("plan_key")
+        if isinstance(key, list) and len(key) == 4:
+            key.append(None)
 
 
 class _Storage(Store[StoreData]):

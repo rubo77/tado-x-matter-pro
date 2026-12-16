@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "minor_version": 7,
+  "key": "tado_x_matter_pro",
+  "data": {
+    "rooms": {
+      "room_a": {
+        "heating_temperature": 21.5,
+        "idle_temperature": 17.0,
+        "last_known": {
+          "climate.room_a_trv": [
+            "heat",
+            21.5
+          ]
+        },
+        "last_commanded": {
+          "climate.room_a_trv": [
+            [
+              "heat",
+              21.5
+            ]
+          ]
+        },
+        "state": {
+          "window": "closed",
+          "window_deadline": null,
+          "override": null,
+          "boost": null,
+          "plan_key": [
+            true,
+            null,
+            false,
+            21.5
+          ],
+          "frost_active": false,
+          "bounces": [],
+          "window_open_since": null,
+          "reminded": false
+        }
+      }
+    },
+    "provisioned": []
+  }
+}

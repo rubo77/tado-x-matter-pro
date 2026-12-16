@@ -147,11 +147,13 @@ def expand_week(week: Mapping[str, Any], now: datetime) -> list[Block]:
                 else datetime.combine(day, end, zone)
             )
             data = entry.get("data") or {}
+            preset = data.get("preset")
             blocks.append(
                 Block(
                     dt_util.as_utc(datetime.combine(day, start, zone)),
                     dt_util.as_utc(ends),
                     _float(data.get("temperature")),
+                    preset if preset in ("off", "eco", "comfort", "boost") else None,
                 )
             )
     return sorted(blocks, key=lambda block: block.start)
@@ -567,8 +569,11 @@ class RoomController:
         if schedule is not None:
             schedule_on = schedule.state == STATE_ON
             block = _float(schedule.attributes.get("temperature")) if schedule_on else None
+            preset = schedule.attributes.get("preset") if schedule_on else None
         else:
-            schedule_on, block = (last[0], last[1]) if last else (False, None)
+            schedule_on, block, preset = (
+                (last[0], last[1], last[4]) if last else (False, None, None)
+            )
         idle_states = [self._known_state(e) for e in self.idle_sensors]
         idle = any(s is not None and s.state == STATE_ON for s in idle_states)
         if not idle and last and None in idle_states:
@@ -586,6 +591,12 @@ class RoomController:
             window_open=window_open,
             room_temperature=self._room_temperature(),
             outdoor_temperature=self._outdoor_temperature(),
+            block_preset=preset,
+            boost_temperature=float(
+                self.entry.options.get(SECTION_BOOST, {}).get(
+                    CONF_BOOST_TEMPERATURE, DEFAULT_BOOST_TEMPERATURE
+                )
+            ),
         )
 
     def _outdoor_temperature(self) -> float | None:

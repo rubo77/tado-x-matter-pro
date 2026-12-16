@@ -19,8 +19,10 @@ The first rule that applies wins:
 | 4 | A timed override runs (*set override* until a time or for a while, *extend block*) | heat at its temperature | `timed` |
 | 5 | A manual change is being held | heat at that temperature | `manual` |
 | 6 | An away sensor is on, or no schedule block is active | heat at the eco temperature | `eco` |
-| 7 | A schedule block with its own `temperature` is active | heat at that temperature | `schedule` |
-| 8 | A schedule block is active | heat at the comfort temperature | `schedule` |
+| 7 | A schedule block with a `preset` of `eco`, `comfort` or `boost` is active | heat at the eco, comfort or boost temperature, following the numbers like the plan does | `schedule` |
+| 8 | A schedule block with a `preset` of `off` - or a `temperature` of 0 - is active | off | `off` |
+| 9 | A schedule block with its own `temperature` is active | heat at that temperature | `schedule` |
+| 10 | A schedule block is active | heat at the comfort temperature | `schedule` |
 | – | **Frost protection** applies on top of all of these | heat at least at the frost temperature | `frost` when it overrides *off* |
 
 Two exceptions to the order:
@@ -35,7 +37,10 @@ Targets are rounded to the thermostats' 0.5 °C step before they are written.
 
 The *plan* is what the room should do without anyone interfering: the comfort temperature (or the
 block's own temperature) during schedule blocks, the eco temperature outside them and whenever an
-away sensor is on.
+away sensor is on. A block can carry a `preset` in its additional data instead of a temperature:
+`eco`, `comfort` and `boost` mean those temperatures, resolved when the room decides, so a change
+of the number entities moves the block with them; `off` turns the room off for the block, and a
+temperature of 0 reads the same way.
 
 A **plan change** happens when any of these change:
 
